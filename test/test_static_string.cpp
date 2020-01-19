@@ -86,16 +86,21 @@ namespace test_literal_suffix
 
 namespace test_substr
 {
-  constexpr auto AB = sstr::literal("AB");
-  constexpr auto B = sstr::substr<1,1>(AB);
+  constexpr auto ABCD = sstr::literal("ABCD");
+  constexpr auto B = sstr::substr(ABCD, sstr::offset_t<1>{}, sstr::len_t<1>{});
+  constexpr auto BC = sstr::substr("ABCD", sstr::range_t<1,2>{});
+  constexpr auto A = sstr::substr("ABCD", sstr::range_t<0,0>{});
+  constexpr auto AB = sstr::substr(ABCD, sstr::range_t<0,1>{});
+  constexpr auto D = sstr::substr(ABCD, sstr::range_t<3,3>{});
+
   constexpr auto ABB = AB + B;
   constexpr auto BAB = B + AB;
   constexpr auto BB = B + B;
 
   constexpr auto full_path = sstr::literal("path/fname.txt");
-  constexpr auto path = sstr::substr<0, 4>(full_path);
-  constexpr auto fname = sstr::substr<5, 5>(full_path);
-  constexpr auto file_ext = sstr::substr<11, 3>(full_path);
+  constexpr auto path = sstr::substr(full_path, sstr::offset_t<0>{}, sstr::len_t<4>{});
+  constexpr auto fname = sstr::substr(full_path, sstr::offset_t<5>{}, sstr::len_t<5>{});
+  constexpr auto file_ext = sstr::substr(full_path, sstr::offset_t<11>{}, sstr::len_t<3>{});
   constexpr auto rfull_path = path + "/" + fname + "." + file_ext;
 
 
@@ -112,8 +117,8 @@ namespace test_substr
     constexpr auto slash_pos = find_char(full_path, '/');
     constexpr auto point_pos = find_char(full_path, '.') ;
 
-    constexpr auto path = sstr::substr<0, slash_pos>(full_path);
-    constexpr auto fname_short = sstr::substr<slash_pos + 1, point_pos - slash_pos - 1>(full_path);
+    constexpr auto path = sstr::substr(full_path, sstr::offset_t<0>{}, sstr::len_t<slash_pos>{});
+    constexpr auto fname_short = sstr::substr(full_path, sstr::offset_t<slash_pos + 1>{}, sstr::len_t<point_pos - slash_pos - 1>{});
   }
 
   void run ()
@@ -121,13 +126,16 @@ namespace test_substr
     assert (to_string(BB) == "BB");
     assert (to_string(ABB) == "ABB");
     assert (to_string(BAB) == "BAB");
+    assert (to_string(BC) == "BC");
+    assert (to_string(A) == "A");
+    assert (to_string(AB) == "AB");
+    assert (to_string(D) == "D");
     assert (to_string(fname) == "fname");
     assert (to_string(full_path) == to_string(rfull_path));
     assert (to_string(find::path) == "path");
     assert (to_string(find::fname_short) == "fname");
   }
 }
-
 
 int main ()
 {

@@ -97,6 +97,29 @@ namespace ak_toolkit { namespace static_str {
 template <int N> struct size_tag {};
 template <int N,  int M> struct segment_tag {};
 
+// # tags tags for helper functions
+template <int FIRST,  int LAST> struct range_t
+{
+    explicit range_t() = default;
+
+    static constexpr decltype(FIRST) first_index = FIRST;
+    static constexpr decltype(LAST) last_index = LAST;
+};
+
+template <int OFFSET> struct offset_t
+{
+    explicit offset_t() = default;
+
+    static constexpr decltype(OFFSET) offset = OFFSET;
+};
+
+template <int LEN> struct len_t
+{
+    explicit len_t() = default;
+
+    static constexpr decltype(LEN) len = LEN;
+};
+
 // # Implementation of a constexpr-compatible assertion
 
 #if defined NDEBUG
@@ -147,7 +170,6 @@ struct concat_tag
   typedef typename select_conctenated_array_tag<typename array_upgrade<Tag1>::type,
                                                 typename array_upgrade<Tag2>::type>::type type;
 };
-
 
 
 template <int N, typename Impl = literal_ref>
@@ -381,10 +403,28 @@ void offset_literal(const char (&lit)[N_PLUS_1])
     static_assert(OFFSET >= 0 && OFFSET < N_PLUS_1, "bad offset provided to offset_literal");
 }
 
-template <int OFFSET, int LEN , int N_PLUS_1,
+// # A set of functions for constructing a substring
+
+template <int FIRST, int LAST, int N_PLUS_1,
+        typename std::enable_if<(FIRST >= 0 && FIRST < N_PLUS_1), bool>::type = true,
+        typename std::enable_if<(LAST >= FIRST && LAST < N_PLUS_1), bool>::type = true>
+constexpr array_string<LAST - FIRST + 1> substr(const char (&lit)[N_PLUS_1], range_t<FIRST, LAST>)
+{
+    return AK_TOOLKIT_ASSERT(lit[N_PLUS_1 - 1] == '\0'), array_string<LAST - FIRST + 1>(lit, segment_tag<FIRST, LAST - FIRST + 1>{});
+}
+
+template <int FIRST, int LAST, int N, typename T,
+          typename std::enable_if<(FIRST >= 0 && FIRST <= N), bool>::type = true,
+          typename std::enable_if<(LAST >= FIRST && LAST <= N), bool>::type = true>
+constexpr array_string<LAST - FIRST + 1> substr(string<N, T> const& sstring, range_t<FIRST, LAST>)
+{
+    return array_string<LAST - FIRST + 1>(sstring, segment_tag<FIRST, LAST - FIRST + 1>{});
+}
+
+template <int OFFSET, int LEN, int N_PLUS_1,
         typename std::enable_if<(OFFSET >= 0 && OFFSET < N_PLUS_1), bool>::type = true,
         typename std::enable_if<(LEN >= 0 && OFFSET + LEN < N_PLUS_1), bool>::type = true>
-constexpr array_string<LEN> substr(const char (&lit)[N_PLUS_1])
+constexpr array_string<LEN> substr(const char (&lit)[N_PLUS_1], offset_t<OFFSET>, len_t<LEN>)
 {
     return AK_TOOLKIT_ASSERT(lit[N_PLUS_1 - 1] == '\0'), array_string<LEN>(lit, segment_tag<OFFSET, LEN>{});
 }
@@ -392,7 +432,7 @@ constexpr array_string<LEN> substr(const char (&lit)[N_PLUS_1])
 template <int OFFSET, int LEN , int N, typename T,
       typename std::enable_if<(OFFSET >= 0 && OFFSET <= N), bool>::type = true,
       typename std::enable_if<(LEN >= 0 && OFFSET + LEN <= N), bool>::type = true>
-constexpr array_string<LEN> substr(string<N, T> const& sstring)
+constexpr array_string<LEN> substr(string<N, T> const& sstring, offset_t<OFFSET>, len_t<LEN>)
 {
     return array_string<LEN>(sstring, segment_tag<OFFSET, LEN>{});
 }
